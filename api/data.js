@@ -1,3 +1,13 @@
+import { requireAuth } from '../lib/auth.js';
+import { applyCors } from '../lib/cors.js';
+import { loadSheetOrSnapshot, SHEET_URL } from '../lib/sheet-data.js';
+import { buildMetrics, DEFAULT_MILESTONES } from '../lib/metrics.js';
+import { loadNotes } from '../lib/notes.js';
+
+export default async function handler(req, res) {
+  if (applyCors(req, res)) return;
+  if (req.method !== 'POST' && req.method !== 'GET') {
+    return res.status(405).json({ error: 'method_not_allowed' });
   }
   if (!requireAuth(req, res)) return;
 
@@ -41,13 +51,3 @@
       rosterError: sheet.rosterError ?? null,
       financeUpdatedAt: sheet.financeUpdatedAt ?? null,
       metrics,
-      notes,
-      notesError,
-      notesSheetUrl: notesTarget ? `https://docs.google.com/spreadsheets/d/${notesTarget.id}/edit` : null,
-      notesInPrimarySheet: notesTarget ? notesTarget.isPrimary : null,
-      notesWritable: !notesError,
-    });
-  } catch (error) {
-    return res.status(500).json({ error: 'server_error', message: error?.message || 'Unknown error' });
-  }
-}
