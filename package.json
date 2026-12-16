@@ -1,0 +1,8 @@
+{
+  "name": "beyond-recovery-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Beyond Recovery membership dashboard. Live Google Sheet data, growth trajectory vs goal, monthly lever notes.",
+  "engines": { "node": ">=20" }
+}
