@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Beyond Recovery Dashboard</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #f6f6f4;
+    --card: #ffffff;
+    --card-inset: #fafaf8;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #83827d;
+    --border: #e4e3df;
+    --border-strong: #d2d1cc;
+    --grid: #ececE8;
+    --series-actual: #2a78d6;
+    --series-actual-soft: rgba(42, 120, 214, 0.13);
+    --series-goal: #eb6834;
+    --good: #0ca30c;
+    --warning: #b07c00;
+    --critical: #d03b3b;
+    --shadow: 0 1px 2px rgba(16, 16, 15, 0.05), 0 8px 24px rgba(16, 16, 15, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface: #0a0e14;
+      --card: #111820;
+      --card-inset: #0d141b;
+      --text-primary: #ffffff;
+      --text-secondary: #aab4bf;
+      --text-muted: #78838f;
+      --border: #1e2731;
+      --border-strong: #2b3743;
+      --grid: #1a222c;
+      --series-actual: #3987e5;
+      --series-actual-soft: rgba(57, 135, 229, 0.18);
+      --series-goal: #d95926;
+      --good: #0ca30c;
+      --warning: #fab219;
+      --critical: #e66767;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #0a0e14;
+    --card: #111820;
+    --card-inset: #0d141b;
+    --text-primary: #ffffff;
+    --text-secondary: #aab4bf;
+    --text-muted: #78838f;
+    --border: #1e2731;
+    --border-strong: #2b3743;
+    --grid: #1a222c;
+    --series-actual: #3987e5;
+    --series-actual-soft: rgba(57, 135, 229, 0.18);
+    --series-goal: #d95926;
+    --good: #0ca30c;
+    --warning: #fab219;
+    --critical: #e66767;
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--text-primary);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 72px; }
+  body.embed { background: transparent; }
+  body.embed .wrap { padding: 4px 0 24px; max-width: none; }
+  body.embed header.top h1, body.embed footer { display: none; }
+  body.embed section.card, body.embed .tile { box-shadow: none; }
+  h1, h2, h3 { margin: 0; font-weight: 640; letter-spacing: -0.01em; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 17px; }
+  h3 { font-size: 14px; }
+  p { margin: 0; }
+  .muted { color: var(--text-muted); }
+  .secondary { color: var(--text-secondary); }
+
+  /* Gate */
+  #gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .gate-card {
+    width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 28px; box-shadow: var(--shadow);
+  }
+  .gate-card h1 { font-size: 20px; margin-bottom: 6px; }
+  input[type="password"], input[type="text"], textarea, select {
+    width: 100%; padding: 10px 12px; font: inherit; color: var(--text-primary);
+    background: var(--card-inset); border: 1px solid var(--border-strong); border-radius: 8px;
+  }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--series-actual); outline-offset: 1px; }
+  textarea { resize: vertical; min-height: 68px; }
+  button {
+    font: inherit; font-weight: 560; color: #fff; background: var(--series-actual);
+    border: 1px solid transparent; border-radius: 8px; padding: 10px 16px; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.06); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.ghost { background: transparent; color: var(--text-secondary); border-color: var(--border-strong); }
+  .err { color: var(--critical); font-size: 13px; min-height: 18px; }
+
+  /* Header */
+  header.top { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+  .src { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-secondary); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; }
+  .dot.stale { background: var(--warning); }
+  a { color: var(--series-actual); }
+
+  .banner {
+    border: 1px solid var(--border-strong); border-left: none; background: var(--card);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 20px; font-size: 13.5px;
+    color: var(--text-secondary); display: flex; gap: 10px; align-items: flex-start;
+  }
+  .banner .mark { color: var(--warning); font-weight: 700; flex: none; }
+
+  /* Tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .tile { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+  .tile .k { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+  .tile .v { font-size: 30px; font-weight: 660; letter-spacing: -0.02em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .tile .s { font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; }
+  .up { color: var(--good); } .down { color: var(--critical); }
+
+  section.card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px; margin-bottom: 22px; box-shadow: var(--shadow);
+    /* Lets the ladder respond to the card's own width, which matters when the
+       page is embedded in a narrow panel on a wide screen. */
+    container-type: inline-size;
+  }
+  .card-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  .card-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; max-width: 62ch; }
+
+  /* Milestones: one ladder, one row per phase */
+  .ladder { margin-top: 4px; }
+  .rung {
+    display: grid;
+    grid-template-columns: 92px minmax(150px, 1.1fr) minmax(140px, 1fr) 108px 112px;
+    align-items: center; gap: 18px;
+    padding: 14px 10px;
+    border-top: 1px solid var(--border);
+  }
+  .rung.head {
+    border-top: none; padding-bottom: 8px; padding-top: 0;
+    font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);
+  }
+  .rung .name { font-size: 13px; font-weight: 640; letter-spacing: 0.01em; }
+  .rung .trigger { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rung .trigger small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); margin-top: 2px; }
+  .rung .eta, .rung .paycol { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .rung .eta small, .rung .paycol small { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .rung .paycol { font-weight: 620; }
+  .rung.done .eta { color: var(--good); }
+
+  .bar { height: 7px; border-radius: 4px; background: var(--card-inset); overflow: hidden; border: 1px solid var(--border); }
+  .bar span { display: block; height: 100%; background: var(--series-actual); border-radius: 3px; }
+  .bar.done span { background: var(--good); }
+  .barwrap { display: grid; gap: 6px; }
+  .barwrap .pcttext { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+  .checkpoint {
+    margin-top: 18px; padding: 13px 14px; border-radius: 10px;
+    background: var(--card-inset); border: 1px solid var(--border);
+    font-size: 13.5px; color: var(--text-secondary);
+  }
+  .checkpoint b { color: var(--text-primary); font-weight: 600; }
+
+  @container (max-width: 680px) {
+    .rung { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    .rung.head { display: none; }
+    .rung .name { grid-column: 1 / -1; color: var(--text-muted); }
+    .barwrap { grid-column: 1 / -1; }
+  }
+  @media (max-width: 720px) {
+    .rung { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    .rung.head { display: none; }
+    .rung .name { grid-column: 1 / -1; color: var(--text-muted); }
+    .barwrap { grid-column: 1 / -1; }
+  }
+
+  /* Controls */
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+  .seg button {
+    background: transparent; color: var(--text-secondary); border: none; border-radius: 0;
+    padding: 6px 12px; font-size: 13px; font-weight: 520;
+  }
+  .seg button[aria-pressed="true"] { background: var(--series-actual); color: #fff; }
+  .ctl-label { font-size: 12.5px; color: var(--text-muted); }
+
+  /* Chart */
+  .chart-holder { position: relative; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 4px; font-size: 13px; color: var(--text-secondary); }
+  .legend .item { display: inline-flex; align-items: center; gap: 7px; }
+  .swatch { width: 16px; height: 3px; border-radius: 2px; flex: none; }
+  .swatch.dash { background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 9px); height: 3px; }
+  .tooltip {
+    position: absolute; pointer-events: none; opacity: 0; transition: opacity .1s;
+    background: var(--card); border: 1px solid var(--border-strong); border-radius: 9px;
+    padding: 9px 11px; font-size: 12.5px; box-shadow: 0 6px 22px rgba(0,0,0,.16); min-width: 150px; z-index: 4;
+  }
+  .tooltip .t-m { font-weight: 640; margin-bottom: 5px; color: var(--text-primary); }
+  .tooltip .t-r { display: flex; align-items: center; gap: 7px; justify-content: space-between; color: var(--text-secondary); }
+  .tooltip .t-r b { color: var(--text-primary); font-variant-numeric: tabular-nums; font-weight: 580; }
+  .t-key { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Table view */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-muted); font-weight: 560; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .scroll { overflow-x: auto; }
+
+  /* Notes */
+  .note-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 12.5px; font-weight: 560; color: var(--text-secondary); }
+  .note-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  .save-msg { font-size: 13px; }
+  .history { margin-top: 26px; display: grid; gap: 12px; }
+  .hist {
+    background: var(--card-inset); border: 1px solid var(--border); border-radius: 11px; padding: 15px;
+  }
+  .hist .hm { font-weight: 620; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .hist ol { margin: 0 0 10px; padding-left: 20px; }
+  .hist li { margin-bottom: 3px; }
+  .hist .row { font-size: 13.5px; margin-bottom: 5px; color: var(--text-secondary); }
+  .hist .row b { color: var(--text-primary); font-weight: 560; }
+  .hidden { display: none !important; }
+  footer { font-size: 12.5px; color: var(--text-muted); margin-top: 26px; line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <form class="gate-card" id="gate-form">
+    <h1>Beyond Recovery</h1>
+    <p class="muted" style="font-size:13.5px;margin-bottom:18px">Membership numbers and growth trajectory. Team access only.</p>
+    <div class="field" style="margin-bottom:12px">
+      <label for="pw">Password</label>
+      <input type="password" id="pw" autocomplete="current-password" required>
+    </div>
+    <p class="err" id="gate-err"></p>
+    <button type="submit" style="width:100%" id="gate-btn">Open dashboard</button>
+  </form>
+</div>
+
+<div class="wrap hidden" id="app">
+  <header class="top">
+    <div>
+      <h1>Beyond Recovery</h1>
+      <p class="src" id="src"></p>
+    </div>
+    <div class="controls">
+      <button class="ghost" id="refresh" type="button">Refresh</button>
+      <a href="#" id="sheet-link" target="_blank" rel="noopener" style="font-size:13px">Growth sheet</a>
+    </div>
+  </header>
+
+  <div class="banner hidden" id="banner"><span class="mark">!</span><span id="banner-text"></span></div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Targets</h2>
+      <div class="controls">
+        <span class="ctl-label">Pace basis</span>
+        <div class="seg" id="window-seg" role="group" aria-label="Growth rate window">
+          <button type="button" data-window="6" aria-pressed="true">Last 6 mo</button>
+          <button type="button" data-window="12" aria-pressed="false">Last 12 mo</button>
+          <button type="button" data-window="all" aria-pressed="false">All time</button>
+        </div>
+      </div>
+    </div>
+    <p class="card-sub" id="miles-sub"></p>
+    <div class="ladder" id="miles"></div>
+    <div class="checkpoint hidden" id="checkpoint"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Run-up to Phase 1</h2>
+      <button class="ghost" type="button" id="toggle-cum-table">Table view</button>
+    </div>
+    <p class="card-sub" id="cum-sub"></p>
+    <div class="chart-holder" id="cum-holder">
+      <svg id="cum-chart" role="img" aria-label="Revenue accumulated toward the Phase 1 threshold"></svg>
+      <div class="tooltip" id="cum-tip"></div>
+    </div>
+    <div class="legend" id="cum-legend"></div>
+    <div class="scroll hidden" id="cum-table"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Monthly revenue against the target path</h2>
+      <button class="ghost" type="button" id="toggle-rev-table">Table view</button>
+    </div>
+    <p class="card-sub" id="rev-sub"></p>
+    <div class="chart-holder" id="rev-holder">
+      <svg id="rev-chart" role="img" aria-label="Monthly revenue, projection at current pace, and the target path"></svg>
+      <div class="tooltip" id="rev-tip"></div>
+    </div>
+    <div class="legend" id="rev-legend"></div>
+    <div class="scroll hidden" id="rev-table"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Paying members</h2>
+      <button class="ghost" type="button" id="toggle-mem-table">Table view</button>
+    </div>
+    <p class="card-sub" id="mem-sub"></p>
+    <div class="chart-holder" id="mem-holder">
+      <svg id="mem-chart" role="img" aria-label="Paying members each month"></svg>
+      <div class="tooltip" id="mem-tip"></div>
+    </div>
+    <div class="scroll hidden" id="mem-table"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>What is pulling growth this month</h2>
+      <a href="#" id="notes-sheet-link" target="_blank" rel="noopener" style="font-size:13px">Open the notes sheet</a>
+    </div>
+    <p class="card-sub">The three levers you are betting on, and how last month's bets actually went. Saved to a Dashboard Notes tab, one row per month, so next month you can read back what you expected against what happened.</p>
+    <div class="field" style="max-width:220px;margin-bottom:16px">
+      <label for="note-month">Month</label>
+      <select id="note-month"></select>
+    </div>
+    <div class="note-grid">
+      <div class="field"><label for="lever1">Lever 1</label><textarea id="lever1" placeholder="Biggest thing driving growth"></textarea></div>
+      <div class="field"><label for="lever2">Lever 2</label><textarea id="lever2"></textarea></div>
+      <div class="field"><label for="lever3">Lever 3</label><textarea id="lever3"></textarea></div>
+    </div>
+    <div class="note-grid" style="margin-top:14px">
+      <div class="field"><label for="worked">What worked</label><textarea id="worked"></textarea></div>
+      <div class="field"><label for="didnot">What did not work</label><textarea id="didnot"></textarea></div>
+      <div class="field"><label for="focus">Focus next month</label><textarea id="focus"></textarea></div>
+    </div>
+    <div class="note-actions">
+      <button type="button" id="save-note">Save to sheet</button>
+      <span class="save-msg muted" id="save-msg"></span>
+    </div>
+    <div class="history" id="history"></div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+// ?embed=1 drops the page chrome for an iframe; ?key= lets the host page pass
+// the password so the viewer does not meet a second login inside the portal.
+if (params.get('embed') === '1') document.body.classList.add('embed');
+let PASSWORD = params.get('key') || sessionStorage.getItem('br-pw') || '';
+let DATA = null;
+let WINDOW = '6';
+
+const money = (n, dp = 0) => n === null || n === undefined || Number.isNaN(n)
+  ? 'n/a' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+const compact = (n) => Math.abs(n) >= 1000 ? '$' + (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k' : '$' + Math.round(n);
+const pct = (r, dp = 1) => r === null || r === undefined ? 'n/a' : (r * 100).toFixed(dp) + '%';
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-dash-password': PASSWORD },
+    body: JSON.stringify(body || {}),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(json.message || 'Request failed'), { status: res.status, json });
+  return json;
+}
+
+/* ---------- Gate ---------- */
+$('gate-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('gate-btn').disabled = true;
+  $('gate-err').textContent = '';
+  PASSWORD = $('pw').value;
+  try {
+    await load();
+    sessionStorage.setItem('br-pw', PASSWORD);
+  } catch (err) {
+    $('gate-err').textContent = err.status === 401 ? 'Wrong password.' : (err.message || 'Could not load.');
+  } finally {
+    $('gate-btn').disabled = false;
+  }
+});
+
+async function load() {
+  const data = await api('/api/data', { window: WINDOW });
+  DATA = data;
+  // Reveal before rendering: the charts measure their container, and a hidden
+  // container measures zero, which draws the chart at minimum width and then
+  // lets CSS scale every label up.
+  $('gate').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  render();
+}
+
+$('refresh').addEventListener('click', () => load());
+$('window-seg').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-window]');
+  if (!btn) return;
+  WINDOW = btn.dataset.window;
+  [...$('window-seg').children].forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  load();
+});
+
+/* ---------- Render ---------- */
+function render() {
+  const m = DATA.metrics;
+  const latest = m.latest;
+
+  $('sheet-link').href = DATA.sheetUrl;
+  const live = DATA.source === 'live';
+  const stamp = DATA.financeUpdatedAt || DATA.fetchedAt;
+  $('src').innerHTML = `<span class="dot ${live ? '' : 'stale'}"></span>` +
+    (live
+      ? `Source of truth: the Financial Dashboard, updated ${new Date(stamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+      : `Showing the ${DATA.snapshotDate} snapshot, not live yet`);
+
+  const warnings = [];
+  if (!live) warnings.push(DATA.reason || 'Live read unavailable.');
+  if (DATA.rosterError) warnings.push(DATA.rosterError);
+  const rosterPaid = DATA.roster?.counts?.activePaid;
+  if (!DATA.rosterError && rosterPaid != null && m.latest.paidClients != null && rosterPaid !== m.latest.paidClients) {
+    warnings.push(
+      `The Growth Tracking roster lists ${rosterPaid} paying members against ${m.latest.paidClients} in the Financial Dashboard. ` +
+      `Every number on this page uses the Financial Dashboard; only the trial count comes from the roster, so treat it as approximate until the two are reconciled.`);
+  }
+  const behind = monthsSince(m.latest.key);
+  if (behind > 1) warnings.push(`The last closed month is ${m.latest.label}, ${behind} months back. Every projection below starts from there.`);
+  if (warnings.length) {
+    $('banner').classList.remove('hidden');
+    $('banner-text').innerHTML = warnings.map((w) => `<div style="margin-bottom:6px">${w}</div>`).join('').replace(/<div style="margin-bottom:6px">(.*)<\/div>$/, '<div>$1</div>');
+  } else {
+    $('banner').classList.add('hidden');
+  }
+
+  renderTiles();
+  renderMilestones();
+  renderPhase1Chart();
+  renderRevenueChart();
+  renderMembersChart();
+  renderNotes();
+
+  $('footer').innerHTML = `Revenue, member counts and every projection come from the CFS Financial Dashboard feed, filtered to BR Legacy, Momentum, Growth and Ascend. The open-trial count is the one figure that comes from the Growth Tracking roster, because the financial record does not carry trials. It counts only trial rows started in the last ${DATA.roster?.trialDays ?? 7} days. The roster has no field for a trial ending, so older trial rows stay marked Active and are excluded here. Notes save to the Dashboard Notes tab of that sheet. Nothing on this page identifies a member: only counts, tiers and totals leave the server.`;
+}
+
+function monthsSince(key) {
+  const now = new Date();
+  const [y, mo] = key.split('-').map(Number);
+  return (now.getFullYear() * 12 + now.getMonth() + 1) - (y * 12 + mo);
+}
+
+function renderTiles() {
+  const m = DATA.metrics;
+  const filled = DATA.months.filter((x) => x.filled && x.revenue !== null);
+  const latest = m.latest;
+  const prev = filled[filled.length - 2];
+  const delta = prev && prev.revenue ? latest.revenue / prev.revenue - 1 : null;
+  const yearAgo = filled.find((x) => x.key === shift(latest.key, -12));
+  const yoy = yearAgo && yearAgo.revenue ? latest.revenue / yearAgo.revenue - 1 : null;
+  const roster = DATA.roster;
+
+  const tiles = [
+    {
+      k: 'Monthly revenue',
+      v: money(latest.revenue),
+      s: `${latest.label}` + (delta === null ? '' : ` &middot; <span class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : ''}${pct(delta)}</span> on ${prev.label}`),
+    },
+    {
+      k: 'Paying members',
+      v: latest.paidClients ?? 'n/a',
+      s: m.arpu ? `${money(m.arpu)} average per member` : '',
+    },
+    {
+      k: 'Growth pace',
+      v: (m.rate >= 0 ? '+' : '') + pct(m.rate, 2) + '<span style="font-size:15px;font-weight:500;color:var(--text-muted)">/mo</span>',
+      s: m.rateBasis ? `Compounded over ${m.rateBasis.months} months from ${m.rateBasis.fromLabel}` : 'Not enough history',
+    },
+    {
+      k: 'Revenue since handover',
+      v: money(m.revenueSinceStart),
+      s: `Booked since 16 Jan 2026` + (yoy === null ? '' : ` &middot; <span class="${yoy >= 0 ? 'up' : 'down'}">${yoy >= 0 ? '+' : ''}${pct(yoy, 0)}</span> on ${yearAgo.label}`),
+    },
+  ];
+  if (roster?.counts) {
+    const days = roster.trialDays ?? 7;
+    const open = roster.counts.trialOpen ?? roster.counts.activeTrial;
+    const stale = roster.counts.trialStale ?? 0;
+    tiles.push({
+      k: 'Free trials open',
+      v: open,
+      s: DATA.rosterError
+        ? `From the 2026-08-20 roster snapshot, not live`
+        : stale
+          ? `Started in the last ${days} days. ${stale} older trial rows still read Active and need closing out.`
+          : `Started in the last ${days} days, from the roster`,
+    });
+  }
+  $('tiles').innerHTML = tiles.map((t) =>
+    `<div class="tile"><div class="k">${t.k}</div><div class="v">${t.v}</div><div class="s">${t.s}</div></div>`).join('');
+}
+
+function shift(key, n) {
+  const [y, mo] = key.split('-').map(Number);
+  const t = y * 12 + (mo - 1) + n;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+}
+
+function renderMilestones() {
+  const m = DATA.metrics;
+  $('miles-sub').innerHTML =
+    `From ${m.latest.label} at ${money(m.latest.revenue)} a month, compounding at ${pct(m.rate, 2)} a month. ` +
+    `Base pay today is <b>${money(m.currentPay)}/mo</b>.`;
+
+  const phases = m.milestones.filter((ms) => ms.id !== 'dec');
+
+  const header = `<div class="rung head">
+    <div>Phase</div><div>Trigger</div><div>Progress</div><div>On this pace</div><div>Pay</div>
+  </div>`;
+
+  $('miles').innerHTML = header + phases.map((ms) => {
+    const progress = Math.max(0, Math.min(1, ms.standing / ms.amount));
+    const triggerNote = ms.kind === 'cumulative'
+      ? 'new revenue since 16 Jan 2026'
+      : ms.sustain ? 'MRR held 60 days' : 'MRR';
+    const payCell = ms.payLabel
+      ? `<span style="font-size:13px;font-weight:500">${ms.payLabel}</span>`
+      : ms.pay ? `${money(ms.pay)}<small>/mo</small>` : '<span class="muted">no change</span>';
+
+    return `<div class="rung${ms.achieved ? ' done' : ''}">
+      <div class="name">${ms.name}</div>
+      <div class="trigger">${money(ms.amount)}<small>${triggerNote}</small></div>
+      <div class="barwrap">
+        <div class="bar${ms.achieved ? ' done' : ''}"><span style="width:${(progress * 100).toFixed(1)}%"></span></div>
+        <div class="pcttext">${pct(progress, 0)} of the way</div>
+      </div>
+      <div class="eta">${ms.achieved ? 'cleared' : ms.etaLabel || 'not on this pace'}</div>
+      <div class="paycol">${payCell}</div>
+    </div>`;
+  }).join('');
+
+  // The December target is Miguel's, not a contract phase, so it sits apart.
+  const dec = m.milestones.find((ms) => ms.id === 'dec');
+  const box = $('checkpoint');
+  if (dec) {
+    box.classList.remove('hidden');
+    box.innerHTML = dec.onTrack
+      ? `Interim target: <b>${money(dec.amount)}/mo by ${dec.targetLabel}</b>. On this pace ${dec.targetLabel} lands at <b>${money(dec.projectedAtTarget)}</b>, clearing it.`
+      : `Interim target: <b>${money(dec.amount)}/mo by ${dec.targetLabel}</b>. That needs ${pct(dec.requiredRate, 1)} a month against ${pct(m.rate, 2)} today, so on this pace ${dec.targetLabel} lands at <b>${money(dec.projectedAtTarget)}</b>, short by <b>${money(dec.shortfallAtTarget)}</b>.`;
+  } else {
+    box.classList.add('hidden');
+  }
+}
+
+/* ---------- Charts ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const el = (name, attrs = {}) => {
+  const node = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+};
+const css = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+
+function niceTicks(max, count = 5) {
+  const rough = max / count;
+  const mag = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((s) => s * mag).find((s) => s >= rough) || mag * 10;
+  const ticks = [0];
+  // Keep stepping until the top tick is at or above max, so no mark is ever
+  // drawn outside the plot.
+  while (ticks[ticks.length - 1] < max - step * 0.001) ticks.push(ticks[ticks.length - 1] + step);
+  return ticks;
+}
+
+function renderRevenueChart() {
+  const m = DATA.metrics;
+  const svg = $('rev-chart');
+  const holder = $('rev-holder');
+  const tip = $('rev-tip');
+  if (!holder.clientWidth) { requestAnimationFrame(renderRevenueChart); return; }
+  const width = holder.clientWidth;
+  const height = width < 560 ? 300 : 380;
+  const pad = { t: 16, r: width < 560 ? 14 : 22, b: 34, l: width < 560 ? 46 : 58 };
+
+  const actual = DATA.months.filter((x) => x.filled && x.revenue !== null).map((x) => ({ key: x.key, label: x.label, value: x.revenue }));
+  const projected = m.projected;
+  const goal = m.goalPath;
+
+  const keys = [...new Set([...actual, ...projected, ...goal].map((p) => p.key))].sort();
+  const xOf = (key) => pad.l + (keys.indexOf(key) / Math.max(1, keys.length - 1)) * (width - pad.l - pad.r);
+  const maxValue = Math.max(...actual.map((p) => p.value), ...projected.map((p) => p.value), ...goal.map((p) => p.value));
+  const ticks = niceTicks(maxValue * 1.06);
+  const top = ticks[ticks.length - 1];
+  const yOf = (v) => pad.t + (1 - v / top) * (height - pad.t - pad.b);
+
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.textContent = '';
+
+  const cActual = css('--series-actual');
+  const cGoal = css('--series-goal');
+  const cGrid = css('--grid');
+  const cMuted = css('--text-muted');
+  const cCard = css('--card');
+
+  // grid + y labels
+  ticks.forEach((t) => {
+    svg.appendChild(el('line', { x1: pad.l, x2: width - pad.r, y1: yOf(t), y2: yOf(t), stroke: cGrid, 'stroke-width': 1 }));
+    const label = el('text', { x: pad.l - 9, y: yOf(t) + 4, 'text-anchor': 'end', fill: cMuted, 'font-size': 11 });
+    label.textContent = t === 0 ? '0' : compact(t);
+    svg.appendChild(label);
+  });
+
+  // x labels, thinned to fit
+  const every = Math.ceil(keys.length / (width < 560 ? 5 : 10));
+  const lastIndex = keys.length - 1;
+  // Always label the final month, but drop the regular tick that would collide
+  // with it.
+  keys.forEach((key, i) => {
+    const isTick = i % every === 0;
+    if (!isTick && i !== lastIndex) return;
+    if (isTick && i !== lastIndex && lastIndex - i < every * 0.6) return;
+    const label = el('text', { x: xOf(key), y: height - pad.b + 18, 'text-anchor': 'middle', fill: cMuted, 'font-size': 11 });
+    const found = [...actual, ...projected, ...goal].find((p) => p.key === key);
+    label.textContent = found ? found.label : key;
+    svg.appendChild(label);
+  });
+
+  // Phase thresholds that fall inside the plot, drawn as faint rules so each
+  // phase reads as a level to clear rather than just a dot on the target path.
+  m.milestones
+    .filter((ms) => ms.kind !== 'cumulative' && ms.amount <= top)
+    .forEach((ms) => {
+      const y = yOf(ms.amount);
+      svg.appendChild(el('line', {
+        x1: pad.l, x2: width - pad.r, y1: y, y2: y,
+        stroke: cGoal, 'stroke-width': 1, 'stroke-dasharray': '2 6', opacity: 0.55,
+      }));
+      const label = el('text', {
+        x: pad.l + 6, y: y - 7,
+        fill: css('--text-muted'), 'font-size': 11, 'font-weight': 560,
+      });
+      label.textContent = `${ms.name} · ${compact(ms.amount)}`;
+      svg.appendChild(label);
+    });
+
+  const line = (points) => points.map((p, i) => `${i ? 'L' : 'M'}${xOf(p.key).toFixed(1)},${yOf(p.value).toFixed(1)}`).join(' ');
+
+  // actual area + line
+  const areaPath = `${line(actual)} L${xOf(actual[actual.length - 1].key).toFixed(1)},${yOf(0).toFixed(1)} L${xOf(actual[0].key).toFixed(1)},${yOf(0).toFixed(1)} Z`;
+  svg.appendChild(el('path', { d: areaPath, fill: css('--series-actual-soft'), stroke: 'none' }));
+  svg.appendChild(el('path', { d: line(goal), fill: 'none', stroke: cGoal, 'stroke-width': 2, 'stroke-dasharray': '6 5', 'stroke-linecap': 'round' }));
+  svg.appendChild(el('path', { d: line(projected), fill: 'none', stroke: cActual, 'stroke-width': 2, 'stroke-dasharray': '3 4', 'stroke-linecap': 'round', opacity: 0.75 }));
+  svg.appendChild(el('path', { d: line(actual), fill: 'none', stroke: cActual, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+
+  // milestone markers on the goal path
+  m.milestones.filter((ms) => ms.kind !== 'cumulative' && ms.targetMonth && keys.includes(ms.targetMonth)).forEach((ms) => {
+    const x = xOf(ms.targetMonth);
+    const y = yOf(ms.amount);
+    svg.appendChild(el('circle', { cx: x, cy: y, r: 5.5, fill: cGoal, stroke: cCard, 'stroke-width': 2 }));
+  });
+
+  // last actual point
+  const last = actual[actual.length - 1];
+  svg.appendChild(el('circle', { cx: xOf(last.key), cy: yOf(last.value), r: 5, fill: cActual, stroke: cCard, 'stroke-width': 2 }));
+
+  // hover layer
+  const crosshair = el('line', { y1: pad.t, y2: height - pad.b, stroke: css('--border-strong'), 'stroke-width': 1, opacity: 0 });
+  svg.appendChild(crosshair);
+  const markers = ['a', 'p', 'g'].map(() => {
+    const c = el('circle', { r: 4.5, fill: 'none', stroke: cCard, 'stroke-width': 2, opacity: 0 });
+    svg.appendChild(c);
+    return c;
+  });
+  const hit = el('rect', { x: pad.l, y: pad.t, width: width - pad.l - pad.r, height: height - pad.t - pad.b, fill: 'transparent' });
+  svg.appendChild(hit);
+
+  const at = (list, key) => list.find((p) => p.key === key);
+  const move = (event) => {
+    const box = svg.getBoundingClientRect();
+    const x = (event.touches ? event.touches[0].clientX : event.clientX) - box.left;
+    const ratio = (x - pad.l * (box.width / width)) / ((width - pad.l - pad.r) * (box.width / width));
+    const index = Math.max(0, Math.min(keys.length - 1, Math.round(ratio * (keys.length - 1))));
+    const key = keys[index];
+    const a = at(actual, key), p = at(projected, key), g = at(goal, key);
+    crosshair.setAttribute('x1', xOf(key)); crosshair.setAttribute('x2', xOf(key)); crosshair.setAttribute('opacity', 1);
+    [[a, cActual], [p, cActual], [g, cGoal]].forEach(([point, colour], i) => {
+      if (!point) { markers[i].setAttribute('opacity', 0); return; }
+      markers[i].setAttribute('cx', xOf(key));
+      markers[i].setAttribute('cy', yOf(point.value));
+      markers[i].setAttribute('fill', colour);
+      markers[i].setAttribute('opacity', 1);
+    });
+    const rows = [];
+    if (a) rows.push(['Actual', cActual, money(a.value)]);
+    if (p && !a) rows.push([`At ${pct(m.rate, 2)}/mo`, cActual, money(p.value)]);
+    if (g && !(a && !p)) rows.push(['Target path', cGoal, money(g.value)]);
+    tip.innerHTML = `<div class="t-m">${(a || p || g).label}</div>` + rows.map(([name, colour, value]) =>
+      `<div class="t-r"><span class="t-key"><span class="swatch" style="background:${colour}"></span>${name}</span><b>${value}</b></div>`).join('');
+    tip.style.opacity = 1;
+    const scale = box.width / width;
+    const tipX = xOf(key) * scale;
+    tip.style.left = Math.min(box.width - tip.offsetWidth - 6, Math.max(6, tipX + 14)) + 'px';
+    tip.style.top = Math.max(6, pad.t * scale + 6) + 'px';
+  };
+  hit.addEventListener('mousemove', move);
+  hit.addEventListener('touchmove', move, { passive: true });
+  hit.addEventListener('mouseleave', () => {
+    tip.style.opacity = 0; crosshair.setAttribute('opacity', 0);
+    markers.forEach((c) => c.setAttribute('opacity', 0));
+  });
+
+  $('rev-legend').innerHTML = [
+    ['Actual revenue', cActual, ''],
+    [`Projection at ${pct(m.rate, 2)}/mo`, cActual, 'dash'],
+    ['Target path', cGoal, 'dash'],
+  ].map(([name, colour, kind]) =>
+    `<span class="item"><span class="swatch ${kind}" style="${kind ? 'color:' + colour : 'background:' + colour}"></span>${name}</span>`).join('');
+
+  const datedTargets = m.milestones.filter((ms) => ms.kind !== 'cumulative' && ms.targetMonth);
+  $('rev-sub').textContent =
+    `Solid line is the closed months in the financial record. Dashed blue is where ${pct(m.rate, 2)} a month takes it. Dashed orange is the path through ` +
+    datedTargets.map((ms) => `${money(ms.amount)} in ${ms.targetLabel}`).join(' and ') + '.';
+
+  $('rev-table').innerHTML = tableFor(keys, actual, projected, goal, m);
+}
+
+function tableFor(keys, actual, projected, goal, m) {
+  const rows = keys.map((key) => {
+    const a = actual.find((p) => p.key === key);
+    const p = projected.find((q) => q.key === key);
+    const g = goal.find((q) => q.key === key);
+    const label = (a || p || g).label;
+    return `<tr><td>${label}</td><td>${a ? money(a.value) : ''}</td><td>${p && !a ? money(p.value) : ''}</td><td>${g ? money(g.value) : ''}</td></tr>`;
+  }).join('');
+  return `<table><thead><tr><th>Month</th><th>Actual</th><th>At ${pct(m.rate, 2)}/mo</th><th>Target path</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderPhase1Chart() {
+  const series = DATA.metrics.phase1Series;
+  const svg = $('cum-chart');
+  const holder = $('cum-holder');
+  const tip = $('cum-tip');
+  if (!series) { holder.parentElement.classList.add('hidden'); return; }
+  if (!holder.clientWidth) { requestAnimationFrame(renderPhase1Chart); return; }
+
+  const width = holder.clientWidth;
+  const height = width < 560 ? 260 : 320;
+  const pad = { t: 18, r: width < 560 ? 14 : 22, b: 34, l: width < 560 ? 46 : 58 };
+
+  const { actual, projected, threshold, crossKey } = series;
+  const keys = [...new Set([...actual, ...projected].map((p) => p.key))].sort();
+  const xOf = (key) => pad.l + (keys.indexOf(key) / Math.max(1, keys.length - 1)) * (width - pad.l - pad.r);
+  const maxValue = Math.max(threshold, ...projected.map((p) => p.value));
+  const ticks = niceTicks(maxValue * 1.04, 5);
+  const top = ticks[ticks.length - 1];
+  const yOf = (v) => pad.t + (1 - v / top) * (height - pad.t - pad.b);
+
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.textContent = '';
+
+  const cActual = css('--series-actual');
+  const cGoal = css('--series-goal');
+  const cGrid = css('--grid');
+  const cMuted = css('--text-muted');
+  const cCard = css('--card');
+
+  ticks.forEach((t) => {
+    svg.appendChild(el('line', { x1: pad.l, x2: width - pad.r, y1: yOf(t), y2: yOf(t), stroke: cGrid, 'stroke-width': 1 }));
+    const label = el('text', { x: pad.l - 9, y: yOf(t) + 4, 'text-anchor': 'end', fill: cMuted, 'font-size': 11 });
+    label.textContent = t === 0 ? '0' : compact(t);
+    svg.appendChild(label);
+  });
+
+  const every = Math.ceil(keys.length / (width < 560 ? 5 : 10));
+  const lastIndex = keys.length - 1;
+  keys.forEach((key, i) => {
+    const isTick = i % every === 0;
+    if (!isTick && i !== lastIndex) return;
+    if (isTick && i !== lastIndex && lastIndex - i < every * 0.6) return;
+    const label = el('text', { x: xOf(key), y: height - pad.b + 18, 'text-anchor': 'middle', fill: cMuted, 'font-size': 11 });
+    label.textContent = ([...actual, ...projected].find((p) => p.key === key) || {}).label || key;
+    svg.appendChild(label);
+  });
+
+  const line = (points) => points.map((p, i) => `${i ? 'L' : 'M'}${xOf(p.key).toFixed(1)},${yOf(p.value).toFixed(1)}`).join(' ');
+  const area = (points) => `${line(points)} L${xOf(points[points.length - 1].key).toFixed(1)},${yOf(0).toFixed(1)} L${xOf(points[0].key).toFixed(1)},${yOf(0).toFixed(1)} Z`;
+
+  svg.appendChild(el('path', { d: area(projected), fill: css('--series-actual-soft'), opacity: 0.45, stroke: 'none' }));
+  svg.appendChild(el('path', { d: area(actual), fill: css('--series-actual-soft'), stroke: 'none' }));
+  svg.appendChild(el('path', { d: line(projected), fill: 'none', stroke: cActual, 'stroke-width': 2, 'stroke-dasharray': '3 4', 'stroke-linecap': 'round', opacity: 0.8 }));
+  svg.appendChild(el('path', { d: line(actual), fill: 'none', stroke: cActual, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+
+  // The threshold, drawn across the whole plot so the crossing reads at a glance.
+  svg.appendChild(el('line', {
+    x1: pad.l, x2: width - pad.r, y1: yOf(threshold), y2: yOf(threshold),
+    stroke: cGoal, 'stroke-width': 2, 'stroke-dasharray': '6 5',
+  }));
+  const thresholdLabel = el('text', {
+    x: pad.l + 6, y: yOf(threshold) - 8, fill: cGoal, 'font-size': 11.5, 'font-weight': 640,
+  });
+  thresholdLabel.textContent = `Phase 1 · ${money(threshold)}`;
+  svg.appendChild(thresholdLabel);
+
+  if (crossKey && keys.includes(crossKey)) {
+    const point = projected.find((p) => p.key === crossKey) || actual.find((p) => p.key === crossKey);
+    svg.appendChild(el('circle', { cx: xOf(crossKey), cy: yOf(point.value), r: 5.5, fill: cGoal, stroke: cCard, 'stroke-width': 2 }));
+    const label = el('text', { x: xOf(crossKey), y: yOf(point.value) - 12, 'text-anchor': 'end', fill: css('--text-secondary'), 'font-size': 11.5, 'font-weight': 600 });
+    label.textContent = `clears ${point.label}`;
+    svg.appendChild(label);
+  }
+
+  const last = actual[actual.length - 1];
+  svg.appendChild(el('circle', { cx: xOf(last.key), cy: yOf(last.value), r: 5, fill: cActual, stroke: cCard, 'stroke-width': 2 }));
+
+  const crosshair = el('line', { y1: pad.t, y2: height - pad.b, stroke: css('--border-strong'), 'stroke-width': 1, opacity: 0 });
+  svg.appendChild(crosshair);
+  const marker = el('circle', { r: 4.5, fill: cActual, stroke: cCard, 'stroke-width': 2, opacity: 0 });
+  svg.appendChild(marker);
+  const hit = el('rect', { x: pad.l, y: pad.t, width: width - pad.l - pad.r, height: height - pad.t - pad.b, fill: 'transparent' });
+  svg.appendChild(hit);
+
+  hit.addEventListener('mousemove', (event) => {
+    const box = svg.getBoundingClientRect();
+    const scale = box.width / width;
+    const ratio = ((event.clientX - box.left) / scale - pad.l) / (width - pad.l - pad.r);
+    const index = Math.max(0, Math.min(keys.length - 1, Math.round(ratio * (keys.length - 1))));
+    const key = keys[index];
+    const isActual = actual.some((p) => p.key === key);
+    const point = (isActual ? actual : projected).find((p) => p.key === key);
+    if (!point) return;
+    crosshair.setAttribute('x1', xOf(key)); crosshair.setAttribute('x2', xOf(key)); crosshair.setAttribute('opacity', 1);
+    marker.setAttribute('cx', xOf(key)); marker.setAttribute('cy', yOf(point.value)); marker.setAttribute('opacity', 1);
+    tip.innerHTML = `<div class="t-m">${point.label}${isActual ? '' : ' (projected)'}</div>` +
+      `<div class="t-r"><span class="t-key"><span class="swatch" style="background:${cActual}"></span>Running total</span><b>${money(point.value)}</b></div>` +
+      `<div class="t-r"><span class="t-key muted">That month</span><b>${money(point.monthly)}</b></div>` +
+      `<div class="t-r"><span class="t-key muted">${point.value >= threshold ? 'Over threshold by' : 'Still needed'}</span><b>${money(Math.abs(threshold - point.value))}</b></div>`;
+    tip.style.opacity = 1;
+    tip.style.left = Math.min(box.width - tip.offsetWidth - 6, Math.max(6, xOf(key) * scale + 14)) + 'px';
+    tip.style.top = '10px';
+  });
+  hit.addEventListener('mouseleave', () => {
+    tip.style.opacity = 0; crosshair.setAttribute('opacity', 0); marker.setAttribute('opacity', 0);
+  });
+
+  $('cum-legend').innerHTML = [
+    ['Booked so far', cActual, ''],
+    [`Projected at ${pct(DATA.metrics.rate, 2)}/mo`, cActual, 'dash'],
+    [`Phase 1 threshold`, cGoal, 'dash'],
+  ].map(([name, colour, kind]) =>
+    `<span class="item"><span class="swatch ${kind}" style="${kind ? 'color:' + colour : 'background:' + colour}"></span>${name}</span>`).join('');
+
+  const remaining = Math.max(0, threshold - series.standing);
+  $('cum-sub').textContent =
+    `Every dollar of Beyond Recovery revenue counted since ${series.startDate ? '16 January 2026' : 'launch'}, added up month by month. ` +
+    (remaining > 0
+      ? `${money(series.standing)} of ${money(threshold)} is booked, ${money(remaining)} to go, and at ${pct(DATA.metrics.rate, 2)} a month it clears in ${series.crossLabel}.`
+      : `The threshold was cleared in ${series.crossLabel}.`);
+
+  $('cum-table').innerHTML = `<table><thead><tr><th>Month</th><th>That month</th><th>Running total</th><th>Still needed</th></tr></thead><tbody>` +
+    [...actual, ...projected.slice(1)].map((p, i) => {
+      const isActual = i < actual.length;
+      return `<tr><td>${p.label}${isActual ? '' : ' <span class="muted">(proj)</span>'}</td><td>${money(p.monthly)}</td>` +
+        `<td>${money(p.value)}</td><td>${p.value >= threshold ? '<span class="up">cleared</span>' : money(threshold - p.value)}</td></tr>`;
+    }).join('') + `</tbody></table>`;
+}
+
+function renderMembersChart() {
+  const svg = $('mem-chart');
+  const holder = $('mem-holder');
+  const tip = $('mem-tip');
+  const months = DATA.months.filter((x) => x.filled && x.paidClients !== null);
+  if (!holder.clientWidth) { requestAnimationFrame(renderMembersChart); return; }
+  const width = holder.clientWidth;
+  const height = width < 560 ? 220 : 260;
+  const pad = { t: 14, r: 14, b: 32, l: 36 };
+
+  const max = Math.max(...months.map((x) => x.paidClients));
+  const ticks = niceTicks(max * 1.15, 4);
+  const top = ticks[ticks.length - 1];
+  const yOf = (v) => pad.t + (1 - v / top) * (height - pad.t - pad.b);
+  const slot = (width - pad.l - pad.r) / months.length;
+  const barWidth = Math.max(4, Math.min(26, slot - 4)); // 2px surface gap between bars minimum
+
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.textContent = '';
+
+  const cActual = css('--series-actual');
+  const cGrid = css('--grid');
+  const cMuted = css('--text-muted');
+
+  ticks.forEach((t) => {
+    svg.appendChild(el('line', { x1: pad.l, x2: width - pad.r, y1: yOf(t), y2: yOf(t), stroke: cGrid, 'stroke-width': 1 }));
+    const label = el('text', { x: pad.l - 8, y: yOf(t) + 4, 'text-anchor': 'end', fill: cMuted, 'font-size': 11 });
+    label.textContent = String(Math.round(t));
+    svg.appendChild(label);
+  });
+
+  const every = Math.ceil(months.length / (width < 560 ? 4 : 9));
+  months.forEach((month, i) => {
+    const x = pad.l + slot * i + (slot - barWidth) / 2;
+    const y = yOf(month.paidClients);
+    svg.appendChild(el('rect', {
+      x, y, width: barWidth, height: Math.max(0, yOf(0) - y), fill: cActual, rx: 4, ry: 4,
+    }));
+    if (i % every === 0 || i === months.length - 1) {
+      const label = el('text', { x: x + barWidth / 2, y: height - pad.b + 17, 'text-anchor': 'middle', fill: cMuted, 'font-size': 11 });
+      label.textContent = month.label;
+      svg.appendChild(label);
+    }
+  });
+
+  const hit = el('rect', { x: pad.l, y: pad.t, width: width - pad.l - pad.r, height: height - pad.t - pad.b, fill: 'transparent' });
+  svg.appendChild(hit);
+  hit.addEventListener('mousemove', (event) => {
+    const box = svg.getBoundingClientRect();
+    const scale = box.width / width;
+    const x = (event.clientX - box.left) / scale;
+    const index = Math.max(0, Math.min(months.length - 1, Math.floor((x - pad.l) / slot)));
+    const month = months[index];
+    tip.innerHTML = `<div class="t-m">${month.label}</div>` +
+      `<div class="t-r"><span class="t-key"><span class="swatch" style="background:${cActual}"></span>Paying</span><b>${month.paidClients}</b></div>` +
+      (month.revenue !== null ? `<div class="t-r"><span class="t-key">Revenue</span><b>${money(month.revenue)}</b></div>` : '') +
+      Object.entries(month.tiers || {}).map(([name, value]) =>
+        `<div class="t-r"><span class="t-key muted">${name}</span><b>${money(value)}</b></div>`).join('');
+    tip.style.opacity = 1;
+    tip.style.left = Math.min(box.width - tip.offsetWidth - 6, Math.max(6, (pad.l + slot * index + slot / 2) * scale + 12)) + 'px';
+    tip.style.top = '8px';
+  });
+  hit.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+
+  // Compare against the first month that actually had members, not the empty
+  // months before the membership opened.
+  const first = months.find((x) => x.paidClients > 0) || months[0];
+  const last = months[months.length - 1];
+  const net = DATA.metrics.netAdds;
+  $('mem-sub').textContent =
+    `${last.paidClients} paying members in ${last.label}, against ${first.paidClients} in ${first.label}. ` +
+    (net === null ? '' : `Net movement over the last ${DATA.metrics.windows.m6?.months ?? 6} months runs at ${net >= 0 ? '+' : ''}${net.toFixed(2)} members a month.`);
+
+  $('mem-table').innerHTML = `<table><thead><tr><th>Month</th><th>Paying</th><th>Revenue</th><th>Per member</th><th>Tier mix</th></tr></thead><tbody>` +
+    months.map((x) => `<tr><td>${x.label}</td><td>${x.paidClients}</td><td>${x.revenue === null ? '' : money(x.revenue)}</td>` +
+      `<td>${x.paidClients ? money(x.revenue / x.paidClients) : ''}</td>` +
+      `<td style="text-align:left">${Object.entries(x.tiers || {}).map(([n, v]) => `${n} ${money(v)}`).join(', ')}</td></tr>`).join('') +
+    `</tbody></table>`;
+}
+
+$('toggle-cum-table').addEventListener('click', () => toggleTable('cum'));
+$('toggle-rev-table').addEventListener('click', () => toggleTable('rev'));
+$('toggle-mem-table').addEventListener('click', () => toggleTable('mem'));
+function toggleTable(prefix) {
+  const table = $(`${prefix}-table`);
+  const chart = $(`${prefix}-holder`);
+  const showing = table.classList.toggle('hidden');
+  chart.classList.toggle('hidden', !showing);
+  const legend = $(`${prefix}-legend`);
+  if (legend) legend.classList.toggle('hidden', !showing);
+  $(`toggle-${prefix}-table`).textContent = showing ? 'Table view' : 'Chart view';
+}
+
+/* ---------- Notes ---------- */
+function renderNotes() {
+  const select = $('note-month');
+  const now = new Date();
+  const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  // One month ahead through fourteen months back, newest first.
+  const list = [];
+  for (let i = -1; i <= 14; i++) list.push(shift(current, -i));
+  const unique = [...new Set(list)].sort().reverse();
+  select.innerHTML = unique.map((key) => {
+    const [y, mo] = key.split('-').map(Number);
+    const name = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][mo - 1];
+    return `<option value="${key}" ${key === current ? 'selected' : ''}>${name} ${y}</option>`;
+  }).join('');
+  select.onchange = fillNoteForm;
+  fillNoteForm();
+
+  const notes = DATA.notes || [];
+  $('history').innerHTML = notes.length
+    ? `<h3 style="color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;font-size:12px">Earlier months</h3>` +
+      notes.map((n) => {
+        const levers = n.levers.filter(Boolean);
+        return `<div class="hist">
+          <div class="hm"><span>${n.label.replace(/(\d\d)$/, '20$1')}</span><span class="muted" style="font-size:12px;font-weight:400">${n.updated ? 'updated ' + n.updated : ''}</span></div>
+          ${levers.length ? `<ol>${levers.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ol>` : ''}
+          ${n.worked ? `<div class="row"><b>Worked:</b> ${escapeHtml(n.worked)}</div>` : ''}
+          ${n.didNotWork ? `<div class="row"><b>Did not work:</b> ${escapeHtml(n.didNotWork)}</div>` : ''}
+          ${n.focus ? `<div class="row"><b>Next month:</b> ${escapeHtml(n.focus)}</div>` : ''}
+        </div>`;
+      }).join('')
+    : `<p class="muted" style="font-size:13.5px">No months written up yet. The first one you save starts the record.</p>`;
+
+  const link = $('notes-sheet-link');
+  if (DATA.notesSheetUrl) {
+    link.href = DATA.notesSheetUrl;
+    link.textContent = DATA.notesInPrimarySheet
+      ? 'Open the Dashboard Notes tab'
+      : 'Open the notes sheet';
+    link.style.display = '';
+  } else {
+    link.style.display = 'none';
+  }
+
+  const disabled = !DATA.notesWritable;
+  $('save-note').disabled = disabled;
+  $('save-msg').innerHTML = disabled
+    ? (DATA.notesError || 'Saving turns on once the sheet is shared with the service account.')
+    : DATA.notesInPrimarySheet === false
+      ? `<span class="muted">Saving to the standalone notes sheet. They move into a Dashboard Notes tab on the Growth Tracking sheet as soon as the service account has Editor access there.</span>`
+      : '';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function fillNoteForm() {
+  const key = $('note-month').value;
+  const note = (DATA.notes || []).find((n) => n.month === key);
+  $('lever1').value = note?.levers?.[0] || '';
+  $('lever2').value = note?.levers?.[1] || '';
+  $('lever3').value = note?.levers?.[2] || '';
+  $('worked').value = note?.worked || '';
+  $('didnot').value = note?.didNotWork || '';
+  $('focus').value = note?.focus || '';
+}
+
+$('save-note').addEventListener('click', async () => {
+  const btn = $('save-note');
+  btn.disabled = true;
+  $('save-msg').textContent = 'Saving...';
+  try {
+    const result = await api('/api/notes', {
+      month: $('note-month').value,
+      levers: [$('lever1').value, $('lever2').value, $('lever3').value],
+      worked: $('worked').value,
+      didNotWork: $('didnot').value,
+      focus: $('focus').value,
+    });
+    DATA.notes = result.notes;
+    DATA.notesSheetUrl = result.target ? `https://docs.google.com/spreadsheets/d/${result.target.id}/edit` : DATA.notesSheetUrl;
+    DATA.notesInPrimarySheet = result.target ? result.target.isPrimary : DATA.notesInPrimarySheet;
+    renderNotes();
+    $('save-msg').textContent = 'Saved to the sheet.';
+    setTimeout(() => { $('save-msg').textContent = ''; }, 4000);
+  } catch (err) {
+    $('save-msg').innerHTML = `<span class="down">${escapeHtml(err.message || 'Could not save.')}</span>`;
+  } finally {
+    btn.disabled = !DATA.notesWritable;
+  }
+});
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (DATA) { renderPhase1Chart(); renderRevenueChart(); renderMembersChart(); } }, 140);
+});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (DATA) { renderPhase1Chart(); renderRevenueChart(); renderMembersChart(); }
+});
+
+// Skip the gate when the browser already authenticated this session, or when the
+// host page passed ?key=.
+if (PASSWORD) {
+  load()
+    .then(() => sessionStorage.setItem('br-pw', PASSWORD))
+    .catch(() => { sessionStorage.removeItem('br-pw'); PASSWORD = ''; });
+}
+</script>
+</body>
+</html>
