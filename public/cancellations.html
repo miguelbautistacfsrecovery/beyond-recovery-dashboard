@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Why members cancel · Beyond Recovery</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #f6f6f4;
+    --card: #ffffff;
+    --card-inset: #fafaf8;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #83827d;
+    --border: #e4e3df;
+    --border-strong: #d2d1cc;
+    --grid: #ececE8;
+    --series-actual: #2a78d6;
+    --series-actual-soft: rgba(42, 120, 214, 0.13);
+    --series-goal: #eb6834;
+    --good: #0ca30c;
+    --warning: #b07c00;
+    --critical: #d03b3b;
+    --shadow: 0 1px 2px rgba(16, 16, 15, 0.05), 0 8px 24px rgba(16, 16, 15, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface: #0a0e14;
+      --card: #111820;
+      --card-inset: #0d141b;
+      --text-primary: #ffffff;
+      --text-secondary: #aab4bf;
+      --text-muted: #78838f;
+      --border: #1e2731;
+      --border-strong: #2b3743;
+      --grid: #1a222c;
+      --series-actual: #3987e5;
+      --series-actual-soft: rgba(57, 135, 229, 0.18);
+      --series-goal: #d95926;
+      --good: #0ca30c;
+      --warning: #fab219;
+      --critical: #e66767;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #0a0e14;
+    --card: #111820;
+    --card-inset: #0d141b;
+    --text-primary: #ffffff;
+    --text-secondary: #aab4bf;
+    --text-muted: #78838f;
+    --border: #1e2731;
+    --border-strong: #2b3743;
+    --grid: #1a222c;
+    --series-actual: #3987e5;
+    --series-actual-soft: rgba(57, 135, 229, 0.18);
+    --series-goal: #d95926;
+    --good: #0ca30c;
+    --warning: #fab219;
+    --critical: #e66767;
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--text-primary);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 72px; }
+  body.embed { background: transparent; }
+  body.embed .wrap { padding: 4px 0 24px; max-width: none; }
+  body.embed header.top h1, body.embed footer { display: none; }
+  body.embed section.card, body.embed .tile { box-shadow: none; }
+  h1, h2, h3 { margin: 0; font-weight: 640; letter-spacing: -0.01em; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 17px; }
+  h3 { font-size: 14px; }
+  p { margin: 0; }
+  .muted { color: var(--text-muted); }
+  .secondary { color: var(--text-secondary); }
+
+  /* Gate */
+  #gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .gate-card {
+    width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 28px; box-shadow: var(--shadow);
+  }
+  .gate-card h1 { font-size: 20px; margin-bottom: 6px; }
+  input[type="password"], input[type="text"], textarea, select {
+    width: 100%; padding: 10px 12px; font: inherit; color: var(--text-primary);
+    background: var(--card-inset); border: 1px solid var(--border-strong); border-radius: 8px;
+  }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--series-actual); outline-offset: 1px; }
+  textarea { resize: vertical; min-height: 68px; }
+  button {
+    font: inherit; font-weight: 560; color: #fff; background: var(--series-actual);
+    border: 1px solid transparent; border-radius: 8px; padding: 10px 16px; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.06); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.ghost { background: transparent; color: var(--text-secondary); border-color: var(--border-strong); }
+  .err { color: var(--critical); font-size: 13px; min-height: 18px; }
+
+  /* Header */
+  header.top { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+  .src { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-secondary); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; }
+  .dot.stale { background: var(--warning); }
+  a { color: var(--series-actual); }
+
+  .banner {
+    border: 1px solid var(--border-strong); border-left: none; background: var(--card);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 20px; font-size: 13.5px;
+    color: var(--text-secondary); display: flex; gap: 10px; align-items: flex-start;
+  }
+  .banner .mark { color: var(--warning); font-weight: 700; flex: none; }
+
+  /* Tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .tile { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+  .tile .k { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+  .tile .v { font-size: 30px; font-weight: 660; letter-spacing: -0.02em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .tile .s { font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; }
+  .up { color: var(--good); } .down { color: var(--critical); }
+
+  section.card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px; margin-bottom: 22px; box-shadow: var(--shadow);
+    /* Lets the ladder respond to the card's own width, which matters when the
+       page is embedded in a narrow panel on a wide screen. */
+    container-type: inline-size;
+  }
+  .card-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  .card-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; max-width: 62ch; }
+
+  /* Milestones: one ladder, one row per phase */
+  .ladder { margin-top: 4px; }
+  .rung {
+    display: grid;
+    grid-template-columns: 92px minmax(150px, 1.1fr) minmax(140px, 1fr) 108px 112px;
+    align-items: center; gap: 18px;
+    padding: 14px 10px;
+    border-top: 1px solid var(--border);
+  }
+  .rung.head {
+    border-top: none; padding-bottom: 8px; padding-top: 0;
+    font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);
+  }
+  .rung .name { font-size: 13px; font-weight: 640; letter-spacing: 0.01em; }
+  .rung .trigger { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rung .trigger small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); margin-top: 2px; }
+  .rung .eta, .rung .paycol { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .rung .eta small, .rung .paycol small { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .rung .paycol { font-weight: 620; }
+  .rung.done .eta { color: var(--good); }
+
+  .bar { height: 7px; border-radius: 4px; background: var(--card-inset); overflow: hidden; border: 1px solid var(--border); }
+  .bar span { display: block; height: 100%; background: var(--series-actual); border-radius: 3px; }
+  .bar.done span { background: var(--good); }
+  .barwrap { display: grid; gap: 6px; }
+  .barwrap .pcttext { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+  .checkpoint {
+    margin-top: 18px; padding: 13px 14px; border-radius: 10px;
+    background: var(--card-inset); border: 1px solid var(--border);
+    font-size: 13.5px; color: var(--text-secondary);
+  }
+  .checkpoint b { color: var(--text-primary); font-weight: 600; }
+
+  @container (max-width: 680px) {
+    .rung { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    .rung.head { display: none; }
+    .rung .name { grid-column: 1 / -1; color: var(--text-muted); }
+    .barwrap { grid-column: 1 / -1; }
+  }
+  @media (max-width: 720px) {
+    .rung { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    .rung.head { display: none; }
+    .rung .name { grid-column: 1 / -1; color: var(--text-muted); }
+    .barwrap { grid-column: 1 / -1; }
+  }
+
+  /* Controls */
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+  .seg button {
+    background: transparent; color: var(--text-secondary); border: none; border-radius: 0;
+    padding: 6px 12px; font-size: 13px; font-weight: 520;
+  }
+  .seg button[aria-pressed="true"] { background: var(--series-actual); color: #fff; }
+  .ctl-label { font-size: 12.5px; color: var(--text-muted); }
+
+  /* Chart */
+  .chart-holder { position: relative; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 4px; font-size: 13px; color: var(--text-secondary); }
+  .legend .item { display: inline-flex; align-items: center; gap: 7px; }
+  .swatch { width: 16px; height: 3px; border-radius: 2px; flex: none; }
+  .swatch.dash { background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 9px); height: 3px; }
+  .tooltip {
+    position: absolute; pointer-events: none; opacity: 0; transition: opacity .1s;
+    background: var(--card); border: 1px solid var(--border-strong); border-radius: 9px;
+    padding: 9px 11px; font-size: 12.5px; box-shadow: 0 6px 22px rgba(0,0,0,.16); min-width: 150px; z-index: 4;
+  }
+  .tooltip .t-m { font-weight: 640; margin-bottom: 5px; color: var(--text-primary); }
+  .tooltip .t-r { display: flex; align-items: center; gap: 7px; justify-content: space-between; color: var(--text-secondary); }
+  .tooltip .t-r b { color: var(--text-primary); font-variant-numeric: tabular-nums; font-weight: 580; }
+  .t-key { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Table view */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-muted); font-weight: 560; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .scroll { overflow-x: auto; }
+
+  /* Notes */
+  .note-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 12.5px; font-weight: 560; color: var(--text-secondary); }
+  .note-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  .save-msg { font-size: 13px; }
+  .history { margin-top: 26px; display: grid; gap: 12px; }
+  .hist {
+    background: var(--card-inset); border: 1px solid var(--border); border-radius: 11px; padding: 15px;
+  }
+  .hist .hm { font-weight: 620; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .hist ol { margin: 0 0 10px; padding-left: 20px; }
+  .hist li { margin-bottom: 3px; }
+  .hist .row { font-size: 13.5px; margin-bottom: 5px; color: var(--text-secondary); }
+  .hist .row b { color: var(--text-primary); font-weight: 560; }
+
+  /* Cancellations */
+  :root { --tier-momentum: #2a78d6; --tier-growth: #0f9a78; --tier-ascend: #8a5cd6; --tier-legacy: #c98a12; --tier-other: #9a9994; }
+  :root[data-theme="dark"] { --tier-momentum: #3987e5; --tier-growth: #22b893; --tier-ascend: #a07ff0; --tier-legacy: #e0a32e; --tier-other: #6c7783; }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) { --tier-momentum: #3987e5; --tier-growth: #22b893; --tier-ascend: #a07ff0; --tier-legacy: #e0a32e; --tier-other: #6c7783; }
+  }
+  .ctiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .ctile { background: var(--card-inset); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .ctile .k { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+  .ctile .v { font-size: 24px; font-weight: 660; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .ctile .s { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px 28px; margin-bottom: 22px; }
+  .cgrid h3 { margin-bottom: 10px; }
+  .cgrid .hint { font-size: 12px; color: var(--text-muted); margin: -6px 0 10px; }
+  .hbars { display: grid; gap: 9px; }
+  .hbar { display: grid; grid-template-columns: minmax(120px, 1.3fr) 2fr 64px; gap: 10px; align-items: center; font-size: 13px; }
+  .hbar .lbl { color: var(--text-secondary); line-height: 1.3; }
+  .hbar .track { height: 10px; border-radius: 5px; background: var(--card-inset); border: 1px solid var(--border); overflow: hidden; }
+  .hbar .track span { display: block; height: 100%; background: var(--series-actual); border-radius: 4px; }
+  .hbar.muted-bar .track span { background: var(--tier-other); }
+  .hbar .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .hbar .num small { font-weight: 400; color: var(--text-muted); margin-left: 4px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 12px; }
+  .filters .field { min-width: 150px; }
+  .filters select { padding: 7px 10px; font-size: 13px; }
+  .check { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-secondary); padding-bottom: 8px; }
+  .comments { display: grid; gap: 10px; max-height: 560px; overflow-y: auto; padding-right: 4px; }
+  .cmt { background: var(--card-inset); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .cmt .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .cmt .meta b { color: var(--text-secondary); font-weight: 600; }
+  .cmt .txt { font-size: 14px; white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-secondary); }
+  .chip.team { border-color: var(--warning); color: var(--warning); }
+  .tier-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+  .hidden { display: none !important; }
+  footer { font-size: 12.5px; color: var(--text-muted); margin-top: 26px; line-height: 1.7; }
+
+  /* Page tabs */
+  .tabs { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 9px; overflow: hidden; background: var(--card); }
+  .tabs a { padding: 7px 14px; font-size: 13px; font-weight: 560; color: var(--text-secondary); text-decoration: none; }
+  .tabs a + a { border-left: 1px solid var(--border-strong); }
+  .tabs a[aria-current="page"] { background: var(--series-actual); color: #fff; }
+  .tabs a:not([aria-current="page"]):hover { background: var(--card-inset); color: var(--text-primary); }
+  .head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  @media (max-width: 720px) { .head-right { align-items: flex-start; } }
+
+  .tiles .tile .v span { font-size: 15px; }
+  header.top { flex-wrap: nowrap; align-items: flex-start; }
+  header.top > div:first-child { min-width: 0; flex: 1 1 auto; }
+  header.top .src { display: block; max-width: 62ch; margin-top: 4px; }
+  .head-right .controls button.ghost { padding: 6px 12px; font-size: 13px; }
+  @media (max-width: 720px) { header.top { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <form class="gate-card" id="gate-form">
+    <h1>Beyond Recovery</h1>
+    <p class="muted" style="font-size:13.5px;margin-bottom:18px">Why members cancel. Team access only.</p>
+    <div class="field" style="margin-bottom:12px">
+      <label for="pw">Password</label>
+      <input type="password" id="pw" autocomplete="current-password" required>
+    </div>
+    <p class="err" id="gate-err"></p>
+    <button type="submit" style="width:100%" id="gate-btn">Open dashboard</button>
+  </form>
+</div>
+
+<div class="wrap hidden" id="app">
+  <header class="top">
+    <div>
+      <h1>Why members cancel</h1>
+      <p class="src" id="cancel-sub">Loading cancellation responses...</p>
+    </div>
+    <div class="head-right">
+      <nav class="tabs" aria-label="Dashboard pages">
+        <a href="./" data-tab >Growth</a>
+        <a href="cancellations.html" data-tab aria-current="page">Why members cancel</a>
+      </nav>
+      <div class="controls">
+        <div class="seg" id="cancel-seg" role="group" aria-label="Cancellation period">
+          <button type="button" data-period="3" aria-pressed="false">3 mo</button>
+          <button type="button" data-period="6" aria-pressed="false">6 mo</button>
+          <button type="button" data-period="12" aria-pressed="true">12 mo</button>
+          <button type="button" data-period="all" aria-pressed="false">All</button>
+        </div>
+        <button class="ghost" id="refresh" type="button">Refresh</button>
+        <a href="#" id="cancel-sheet-link" target="_blank" rel="noopener" style="font-size:13px">Cancellation tab</a>
+      </div>
+    </div>
+  </header>
+
+  <div id="cancel-body" class="hidden">
+    <div class="tiles" id="cancel-tiles"></div>
+
+    <section class="card">
+      <div class="cgrid" style="margin-bottom:0">
+        <div>
+          <h2 style="margin-bottom:12px">Reasons, ranked</h2>
+          <div class="hbars" id="cancel-reasons"></div>
+        </div>
+        <div>
+          <h2 style="margin-bottom:12px">Cancellations by month</h2>
+          <div class="chart-holder" id="cancel-month-holder">
+            <svg id="cancel-month-chart" role="img" aria-label="Cancellations each month by tier"></svg>
+            <div class="tooltip" id="cancel-month-tip"></div>
+          </div>
+          <div class="legend" id="cancel-month-legend"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cgrid" style="margin-bottom:0">
+        <div>
+          <h2 style="margin-bottom:6px">What they would change</h2>
+          <p class="card-sub">Comments tagged by keyword, so a comment can count under more than one theme. Check the comments below before acting on a number.</p>
+          <div class="hbars" id="cancel-themes"></div>
+        </div>
+        <div>
+          <h2 style="margin-bottom:6px">How they rated Beyond Recovery</h2>
+          <p class="card-sub" id="cancel-rating-hint"></p>
+          <div class="hbars" id="cancel-ratings"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Everything they said</h2></div>
+      <p class="card-sub">Word for word from the cancellation form, without names or emails. A comment may still mention a person.</p>
+      <div class="filters">
+        <div class="field"><label for="cf-reason">Reason</label><select id="cf-reason"></select></div>
+        <div class="field"><label for="cf-tier">Tier</label><select id="cf-tier"></select></div>
+        <div class="field"><label for="cf-theme">Theme</label><select id="cf-theme"></select></div>
+        <label class="check"><input type="checkbox" id="cf-all"> Include "nothing to change" and empty team notes</label>
+      </div>
+      <p class="muted" style="font-size:12.5px;margin-bottom:10px" id="cf-count"></p>
+      <div class="comments" id="cancel-comments"></div>
+    </section>
+  </div>
+
+  <footer>Cancellations come from the Beyond Recovery Cancellation tab of the Financial Dashboard, filled by the cancellation form. When a member and the team both logged the same cancellation within 21 days, it counts once with the member's answers. Team-logged forms carry no member reason or rating. Names and emails never leave the server.</footer>
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+if (params.get('embed') === '1') document.body.classList.add('embed');
+let PASSWORD = params.get('key') || sessionStorage.getItem('br-pw') || '';
+
+// Carry ?embed=1 / ?key= across the page tabs.
+document.querySelectorAll('a[data-tab]').forEach((a) => { a.href = a.getAttribute('href') + location.search; });
+
+const money = (n, dp = 0) => n === null || n === undefined || Number.isNaN(n)
+  ? 'n/a' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+const compact = (n) => Math.abs(n) >= 1000 ? '$' + (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k' : '$' + Math.round(n);
+const pct = (r, dp = 1) => r === null || r === undefined ? 'n/a' : (r * 100).toFixed(dp) + '%';
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-dash-password': PASSWORD },
+    body: JSON.stringify(body || {}),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(json.message || 'Request failed'), { status: res.status, json });
+  return json;
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+const el = (name, attrs = {}) => {
+  const node = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+};
+const css = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+
+function niceTicks(max, count = 5) {
+  const rough = max / count;
+  const mag = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((s) => s * mag).find((s) => s >= rough) || mag * 10;
+  const ticks = [0];
+  // Keep stepping until the top tick is at or above max, so no mark is ever
+  // drawn outside the plot.
+  while (ticks[ticks.length - 1] < max - step * 0.001) ticks.push(ticks[ticks.length - 1] + step);
+  return ticks;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ---------- Gate ---------- */
+$('gate-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('gate-btn').disabled = true;
+  $('gate-err').textContent = '';
+  PASSWORD = $('pw').value;
+  try {
+    await loadCancels();
+    sessionStorage.setItem('br-pw', PASSWORD);
+  } catch (err) {
+    $('gate-err').textContent = err.status === 401 ? 'Wrong password.' : (err.message || 'Could not load.');
+  } finally {
+    $('gate-btn').disabled = false;
+  }
+});
+$('refresh').addEventListener('click', () => loadCancels().catch(() => {}));
+
+/* ---------- Cancellations ---------- */
+let CANCEL = null;
+let CPERIOD = '12';
+const TIER_VAR = (t) => {
+  const k = String(t).toLowerCase();
+  return ['momentum', 'growth', 'ascend', 'legacy'].find((x) => k.includes(x)) ? `--tier-${['momentum', 'growth', 'ascend', 'legacy'].find((x) => k.includes(x))}` : '--tier-other';
+};
+
+async function loadCancels() {
+  $('cancel-sub').textContent = 'Loading cancellation responses...';
+  try {
+    CANCEL = await api('/api/cancellations', { period: CPERIOD });
+    $('gate').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    $('cancel-body').classList.remove('hidden');
+    renderCancels();
+  } catch (err) {
+    CANCEL = null;
+    if (err.status === 401) throw err;
+    $('gate').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    $('cancel-body').classList.add('hidden');
+    $('cancel-sub').innerHTML = `<span class="down">${escapeHtml(err.message || 'Could not load cancellations.')}</span>`;
+  }
+}
+
+$('cancel-seg').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-period]');
+  if (!btn) return;
+  CPERIOD = btn.dataset.period;
+  [...$('cancel-seg').children].forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  loadCancels().catch(() => {});
+});
+
+function hbars(list, { total, muted = () => false, color } = {}) {
+  const max = Math.max(1, ...list.map((x) => x.count));
+  return list.map((x) => `<div class="hbar${muted(x) ? ' muted-bar' : ''}">
+      <span class="lbl">${escapeHtml(x.label)}</span>
+      <span class="track"><span style="width:${(x.count / max * 100).toFixed(1)}%${color ? ';background:' + color(x) : ''}"></span></span>
+      <span class="num">${x.count}${total ? `<small>${pct(x.count / total, 0)}</small>` : ''}</span>
+    </div>`).join('') || '<p class="muted" style="font-size:13px">Nothing in this period.</p>';
+}
+
+function renderCancels() {
+  const c = CANCEL;
+  $('cancel-sheet-link').href = c.sheetUrl;
+  const memberWritten = c.total - c.counts.staffLogged;
+  $('cancel-sub').innerHTML =
+    `${c.total} cancellation${c.total === 1 ? '' : 's'} ${c.period === 'all' ? 'in total' : 'in the ' + c.periodLabel}, from the Beyond Recovery cancellation form. ` +
+    `${c.counts.staffLogged} logged only by the team.`;
+
+  const known = c.counts.trial + c.counts.paid;
+  $('cancel-tiles').innerHTML = [
+    { k: 'Cancellations', v: c.total, s: `${memberWritten} by the member, ${c.counts.staffLogged} by the team` },
+    { k: 'Average rating', v: c.rating.average === null ? 'n/a' : c.rating.average.toFixed(1) + '<span style="font-size:14px;color:var(--text-muted)"> / 5</span>', s: `${c.rating.n} member ratings` },
+    { k: 'Achieved their goal', v: c.counts.achievedGoal, s: c.total ? `${pct(c.counts.achievedGoal / c.total, 0)} of cancellations` : '' },
+    { k: 'Financial reasons', v: c.counts.financial, s: c.total ? `${pct(c.counts.financial / c.total, 0)} of cancellations` : '' },
+    { k: 'Within 7-day trial', v: known ? c.counts.trial : 'n/a', s: known ? `of ${known} who answered${c.counts.trialUnknown ? `; ${c.counts.trialUnknown} older forms did not ask` : ''}` : 'Question not on older forms' },
+  ].map((t) => `<div class="tile"><div class="k">${t.k}</div><div class="v">${t.v}</div><div class="s">${t.s}</div></div>`).join('');
+
+  $('cancel-reasons').innerHTML = hbars(c.reasons, {
+    total: c.total,
+    muted: (x) => /logged by team|not given/i.test(x.label),
+  });
+  const themeBase = c.comments.filter((x) => !x.noChange).length;
+  $('cancel-themes').innerHTML = hbars(c.themes, { total: themeBase });
+  $('cancel-rating-hint').textContent = c.rating.n
+    ? `${c.rating.n} ratings from members. Ratings on team-logged forms are left out.`
+    : 'No member ratings in this period.';
+  $('cancel-ratings').innerHTML = hbars([...c.rating.distribution].reverse().map((d) => ({ ...d, label: '★'.repeat(Number(d.label)) + ` (${d.label})` })), { total: c.rating.n });
+
+  renderCancelMonths();
+  setupCommentFilters();
+  renderComments();
+}
+
+function renderCancelMonths() {
+  const c = CANCEL;
+  const svg = $('cancel-month-chart');
+  const holder = $('cancel-month-holder');
+  const tip = $('cancel-month-tip');
+  if (!holder.clientWidth) { requestAnimationFrame(renderCancelMonths); return; }
+  const months = c.byMonth;
+  const width = holder.clientWidth;
+  const height = 230;
+  const pad = { t: 12, r: 8, b: 30, l: 30 };
+  const max = Math.max(1, ...months.map((m) => m.total));
+  const ticks = niceTicks(Math.max(4, max * 1.1), 4).map(Math.round).filter((v, i, a) => a.indexOf(v) === i);
+  const top = ticks[ticks.length - 1];
+  const yOf = (v) => pad.t + (1 - v / top) * (height - pad.t - pad.b);
+  const slot = (width - pad.l - pad.r) / months.length;
+  const barWidth = Math.max(4, Math.min(28, slot - 4));
+
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.textContent = '';
+  const cGrid = css('--grid');
+  const cMuted = css('--text-muted');
+  const cCard = css('--card');
+
+  ticks.forEach((t) => {
+    svg.appendChild(el('line', { x1: pad.l, x2: width - pad.r, y1: yOf(t), y2: yOf(t), stroke: cGrid, 'stroke-width': 1 }));
+    const label = el('text', { x: pad.l - 7, y: yOf(t) + 4, 'text-anchor': 'end', fill: cMuted, 'font-size': 11 });
+    label.textContent = String(t);
+    svg.appendChild(label);
+  });
+
+  const every = Math.ceil(months.length / (width < 420 ? 4 : 7));
+  months.forEach((m, i) => {
+    const x = pad.l + slot * i + (slot - barWidth) / 2;
+    let base = 0;
+    c.tiers.forEach((tier) => {
+      const n = m.tiers[tier] || 0;
+      if (!n) return;
+      const y0 = yOf(base), y1 = yOf(base + n);
+      // 1px card-coloured gap between stacked segments
+      svg.appendChild(el('rect', { x, y: y1, width: barWidth, height: Math.max(0, y0 - y1 - 1), fill: css(TIER_VAR(tier)), rx: 2, ry: 2 }));
+      base += n;
+    });
+    const lastI = months.length - 1;
+    const isTick = i % every === 0 && !(i !== lastI && lastI - i < every * 0.6);
+    if (isTick || i === lastI) {
+      const label = el('text', { x: x + barWidth / 2, y: height - pad.b + 17, 'text-anchor': 'middle', fill: cMuted, 'font-size': 11 });
+      label.textContent = m.label;
+      svg.appendChild(label);
+    }
+  });
+
+  const hit = el('rect', { x: pad.l, y: pad.t, width: width - pad.l - pad.r, height: height - pad.t - pad.b, fill: 'transparent' });
+  svg.appendChild(hit);
+  hit.addEventListener('mousemove', (event) => {
+    const box = svg.getBoundingClientRect();
+    const scale = box.width / width;
+    const index = Math.max(0, Math.min(months.length - 1, Math.floor(((event.clientX - box.left) / scale - pad.l) / slot)));
+    const m = months[index];
+    tip.innerHTML = `<div class="t-m">${m.label}</div>` +
+      `<div class="t-r"><span class="t-key">Cancellations</span><b>${m.total}</b></div>` +
+      c.tiers.filter((t) => m.tiers[t]).map((t) =>
+        `<div class="t-r"><span class="t-key"><span class="swatch" style="background:${css(TIER_VAR(t))}"></span>${escapeHtml(t)}</span><b>${m.tiers[t]}</b></div>`).join('');
+    tip.style.opacity = 1;
+    tip.style.left = Math.min(box.width - tip.offsetWidth - 6, Math.max(6, (pad.l + slot * index + slot / 2) * scale + 12)) + 'px';
+    tip.style.top = '6px';
+  });
+  hit.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+
+  $('cancel-month-legend').innerHTML = c.tiers.map((t) =>
+    `<span class="item"><span class="swatch" style="background:${css(TIER_VAR(t))};height:8px;width:8px;border-radius:2px"></span>${escapeHtml(t)}</span>`).join('');
+}
+
+function setupCommentFilters() {
+  const c = CANCEL;
+  const opts = (id, values, allLabel) => {
+    const sel = $(id);
+    const prev = sel.value;
+    sel.innerHTML = `<option value="">${allLabel}</option>` + values.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    if (values.includes(prev)) sel.value = prev;
+    sel.onchange = renderComments;
+  };
+  opts('cf-reason', [...new Set(c.comments.map((x) => x.reason))].sort(), 'All reasons');
+  opts('cf-tier', c.tiers.filter((t) => c.comments.some((x) => x.tier === t)), 'All tiers');
+  opts('cf-theme', c.themes.map((t) => t.label), 'All themes');
+  $('cf-all').onchange = renderComments;
+}
+
+function renderComments() {
+  const c = CANCEL;
+  const reason = $('cf-reason').value, tier = $('cf-tier').value, theme = $('cf-theme').value, all = $('cf-all').checked;
+  const list = c.comments.filter((x) =>
+    (all || !x.noChange) && (!reason || x.reason === reason) && (!tier || x.tier === tier) && (!theme || x.themes.includes(theme)));
+  const hidden = c.comments.filter((x) => x.noChange).length;
+  $('cf-count').textContent = `${list.length} comment${list.length === 1 ? '' : 's'}` +
+    (!all && hidden ? `, hiding ${hidden} that say "nothing to change" or are empty team notes` : '');
+  $('cancel-comments').innerHTML = list.map((x) => {
+    const d = new Date(x.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    return `<div class="cmt">
+      <div class="meta"><span>${d}</span>
+        <span><span class="tier-dot" style="background:${css(TIER_VAR(x.tier))}"></span><b>${escapeHtml(x.tier)}</b></span>
+        <span>${escapeHtml(x.reason)}</span>
+        ${x.rating ? `<span>${'★'.repeat(x.rating)}<span style="opacity:.3">${'★'.repeat(5 - x.rating)}</span></span>` : ''}
+        ${x.trial !== 'Not recorded' ? `<span>${x.trial}</span>` : ''}
+      </div>
+      <div class="txt">${escapeHtml(x.text)}</div>
+      ${(x.themes.length || x.staff) ? `<div class="chips">${x.staff ? '<span class="chip team">Team note</span>' : ''}${x.themes.map((t) => `<span class="chip">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('') || '<p class="muted" style="font-size:13.5px">No comments match these filters.</p>';
+}
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (CANCEL) renderCancelMonths(); }, 140);
+});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (CANCEL) renderCancels(); });
+
+// Skip the gate when this browser already logged in on either page.
+if (PASSWORD) {
+  loadCancels()
+    .then(() => sessionStorage.setItem('br-pw', PASSWORD))
+    .catch(() => { sessionStorage.removeItem('br-pw'); PASSWORD = ''; });
+}
+</script>
+</body>
+</html>
