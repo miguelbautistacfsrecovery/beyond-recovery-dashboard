@@ -237,6 +237,15 @@
   .hist li { margin-bottom: 3px; }
   .hist .row { font-size: 13.5px; margin-bottom: 5px; color: var(--text-secondary); }
   .hist .row b { color: var(--text-primary); font-weight: 560; }
+
+  /* Page tabs */
+  .tabs { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 9px; overflow: hidden; background: var(--card); }
+  .tabs a { padding: 7px 14px; font-size: 13px; font-weight: 560; color: var(--text-secondary); text-decoration: none; }
+  .tabs a + a { border-left: 1px solid var(--border-strong); }
+  .tabs a[aria-current="page"] { background: var(--series-actual); color: #fff; }
+  .tabs a:not([aria-current="page"]):hover { background: var(--card-inset); color: var(--text-primary); }
+  .head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  @media (max-width: 720px) { .head-right { align-items: flex-start; } }
   .hidden { display: none !important; }
   footer { font-size: 12.5px; color: var(--text-muted); margin-top: 26px; line-height: 1.7; }
 </style>
@@ -262,9 +271,15 @@
       <h1>Beyond Recovery</h1>
       <p class="src" id="src"></p>
     </div>
-    <div class="controls">
-      <button class="ghost" id="refresh" type="button">Refresh</button>
-      <a href="#" id="sheet-link" target="_blank" rel="noopener" style="font-size:13px">Growth sheet</a>
+    <div class="head-right">
+      <nav class="tabs" aria-label="Dashboard pages">
+        <a href="./" data-tab aria-current="page">Growth</a>
+        <a href="cancellations.html" data-tab >Why members cancel</a>
+      </nav>
+      <div class="controls">
+        <button class="ghost" id="refresh" type="button">Refresh</button>
+        <a href="#" id="sheet-link" target="_blank" rel="noopener" style="font-size:13px">Growth sheet</a>
+      </div>
     </div>
   </header>
 
@@ -362,6 +377,9 @@
 
 <script type="module">
 const $ = (id) => document.getElementById(id);
+// Carry ?embed=1 / ?key= across the page tabs.
+document.querySelectorAll('a[data-tab]').forEach((a) => { a.href = a.getAttribute('href') + location.search; });
+
 const params = new URLSearchParams(location.search);
 // ?embed=1 drops the page chrome for an iframe; ?key= lets the host page pass
 // the password so the viewer does not meet a second login inside the portal.
