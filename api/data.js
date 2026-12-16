@@ -2,7 +2,7 @@ import { requireAuth } from '../lib/auth.js';
 import { applyCors } from '../lib/cors.js';
 import { loadSheetOrSnapshot, SHEET_URL } from '../lib/sheet-data.js';
 import { buildMetrics, DEFAULT_MILESTONES } from '../lib/metrics.js';
-import { loadNotes } from '../lib/notes.js';
+import { loadNotes, NOTES_SHEET_URL } from '../lib/notes.js';
 
 export default async function handler(req, res) {
   if (applyCors(req, res)) return;
@@ -51,3 +51,16 @@ export default async function handler(req, res) {
       rosterError: sheet.rosterError ?? null,
       financeUpdatedAt: sheet.financeUpdatedAt ?? null,
       metrics,
+      notes,
+      notesWritable: Boolean(notesTarget) && !notesError,
+      notesError,
+      notesSheetUrl: notesTarget ? NOTES_SHEET_URL(notesTarget.id) : null,
+      notesInPrimarySheet: notesTarget ? notesTarget.isPrimary : null,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      error: 'server_error',
+      message: error?.message || 'Could not load the dashboard.',
+    });
+  }
+}
